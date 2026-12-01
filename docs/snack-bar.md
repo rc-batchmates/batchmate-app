@@ -62,9 +62,9 @@ matters, so dev-written tags only resolve against the DB they were created in.
   store build, not an EAS update. Bump `version` in `app.json`.
 - Deep links: `apps/web/public/.well-known/` holds `assetlinks.json`
   (Android) and `apple-app-site-association` (iOS); the Worker serves the
-  latter as `application/json`. Replace the placeholder fingerprints in
-  `assetlinks.json` with the Play Console's app signing (and upload) key
-  SHA-256s. Never add the React Native debug key (`FA:C6:17:…`): it's
+  latter as `application/json`. `assetlinks.json` has the Play Console's
+  app signing key SHA-256. Add the upload key's SHA-256 too only if builds
+  signed with it (installed outside Play) need to open links. Never add the React Native debug key (`FA:C6:17:…`): it's
   public, so any app signed with it could capture Snack Bar links. Without
   these files verified, taps open the web page instead of the app.
 - Enable Associated Domains and NFC Tag Reading on the iOS App ID (EAS
