@@ -30,8 +30,12 @@ function downloadCsv({ filename, csv }: { filename: string; csv: string }) {
 	const a = document.createElement("a")
 	a.href = url
 	a.download = filename
+	// Safari ignores clicks on detached links and starts the download after
+	// click() returns, so attach it and revoke the URL later.
+	document.body.appendChild(a)
 	a.click()
-	URL.revokeObjectURL(url)
+	a.remove()
+	setTimeout(() => URL.revokeObjectURL(url), 60_000)
 	return Promise.resolve()
 }
 
