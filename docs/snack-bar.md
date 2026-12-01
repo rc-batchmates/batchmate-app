@@ -14,7 +14,9 @@ It is not a payment system. Internally the data is a ledger
   rewrites history.
 - A user can void their own purchase while it is < 24h old **and** no
   payment has been recorded after it. Admins can void anything.
-- Admins are RC person IDs listed in `packages/api/src/snack-bar-admins.ts`.
+- Admins are users with the `snackBarAdmin` (or `admin`) role from Better
+  Auth's admin plugin. Roles and their permissions are defined in
+  `packages/auth/src/permissions.ts`.
 
 ## The tap flow
 
@@ -48,7 +50,9 @@ matters, so dev-written tags only resolve against the DB they were created in.
 
 ## Before shipping
 
-- Add admin RC IDs to `snack-bar-admins.ts`.
+- Migration `0011` grants `snackBarAdmin` to the existing admins. Anyone who
+  hadn't signed in yet needs the role granted after their first login:
+  `UPDATE user SET role = 'snackBarAdmin' WHERE rc_id = '<RC id>';`
 - Native modules were added (NFC, sharing, file-system), so this needs a
   store build, not an EAS update. Bump `version` in `app.json`.
 - Deep links: `apps/web/public/.well-known/` holds `assetlinks.json`
@@ -80,8 +84,14 @@ Keep `SKIP_ACCESS_CONTROL_PROVISIONING="true"` in `.dev.vars` so first login
 doesn't create real door-system users. The RC OAuth app must allow the
 callback `http://localhost:8787/api/v1/auth/oauth2/callback/recurse`.
 
-To make yourself an admin locally, add your RC ID to `snack-bar-admins.ts`
-(don't commit test IDs).
+To make yourself an admin locally, sign in once, then:
+
+```sh
+pnpm wrangler d1 execute batchmate --local \
+  --command "UPDATE user SET role = 'snackBarAdmin' WHERE rc_id = '<your RC id>'"
+```
+
+Sessions are read from D1 on every request, so the role applies immediately.
 
 ### Android device
 

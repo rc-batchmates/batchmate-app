@@ -19,6 +19,7 @@ export interface BaseContext {
 		name: string
 		email: string
 		rcId?: string | null
+		role?: string | null
 		accessControlUserId: string
 		accessControlVirtualCardId: string
 	} | null

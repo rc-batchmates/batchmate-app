@@ -1,3 +1,4 @@
+import { hasPermission } from "@batchmate/auth/permissions"
 import { type Database, parseTypeId, type TypeId } from "@batchmate/db"
 import { snackLedgerEntry, type snackSku, user } from "@batchmate/db/schema"
 import { ORPCError } from "@orpc/server"
@@ -5,7 +6,6 @@ import { and, eq, isNull, max, sql } from "drizzle-orm"
 import { alias } from "drizzle-orm/sqlite-core"
 import type { BaseContext } from "../context"
 import type { SnackLedgerEntry, SnackSku } from "../contract"
-import { isSnackBarAdmin } from "../snack-bar-admins"
 
 export const SNACK_BAR_TIME_ZONE = "America/New_York"
 const USER_VOID_WINDOW_MS = 24 * 60 * 60 * 1000
@@ -21,14 +21,14 @@ export function requireUser(context: { user: BaseContext["user"] }) {
 
 export function requireAdmin(context: { user: BaseContext["user"] }) {
 	const sessionUser = requireUser(context)
-	if (!isSnackBarAdmin(sessionUser.rcId)) {
+	if (!isAdmin(sessionUser)) {
 		throw new ORPCError("FORBIDDEN")
 	}
 	return sessionUser
 }
 
 export function isAdmin(sessionUser: SessionUser) {
-	return isSnackBarAdmin(sessionUser.rcId)
+	return hasPermission(sessionUser.role, { snackBar: ["manage"] })
 }
 
 // parseTypeId throws on malformed input; treat that the same as a missing row.

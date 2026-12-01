@@ -294,6 +294,9 @@ importers:
 
   packages/api:
     dependencies:
+      '@batchmate/auth':
+        specifier: workspace:*
+        version: link:../auth
       '@batchmate/db':
         specifier: workspace:*
         version: link:../db

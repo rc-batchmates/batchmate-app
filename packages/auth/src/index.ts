@@ -3,7 +3,8 @@ import { createSecurityApi } from "@batchmate/security-api"
 import { expo } from "@better-auth/expo"
 import { type BetterAuthOptions, betterAuth } from "better-auth"
 import { drizzleAdapter } from "better-auth/adapters/drizzle"
-import { genericOAuth } from "better-auth/plugins"
+import { admin, genericOAuth } from "better-auth/plugins"
+import { adminOptions } from "./permissions"
 
 const RC_BASE = "https://www.recurse.com"
 
@@ -32,6 +33,7 @@ export function createAuth(db: Database, env: AuthEnv) {
 		baseURL: env.BASE_URL ?? "https://batchmate.app",
 		plugins: [
 			expo(),
+			admin(adminOptions),
 			genericOAuth({
 				config: [
 					{
