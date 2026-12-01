@@ -1,3 +1,4 @@
+import { safeRedirectPath } from "@batchmate/api-client/redirect"
 import { LoginForm } from "@batchmate/ui"
 import { createFileRoute } from "@tanstack/react-router"
 import { AuthLayout } from "@/components/auth-layout"
@@ -7,11 +8,8 @@ export const Route = createFileRoute("/_auth/login")({
 	// Where to land after OAuth, e.g. a Snack Bar tag scanned while logged out.
 	// Only same-origin paths, so this can't be used as an open redirect.
 	validateSearch: (search: Record<string, unknown>): { redirect?: string } => {
-		const redirect = search.redirect
-		// Browsers treat "/\host" like "//host", so reject both.
-		return typeof redirect === "string" && /^\/(?![/\\])/.test(redirect)
-			? { redirect }
-			: {}
+		const redirect = safeRedirectPath(search.redirect)
+		return redirect ? { redirect } : {}
 	},
 	component: LoginPage,
 })
