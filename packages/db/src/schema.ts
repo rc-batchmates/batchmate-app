@@ -73,7 +73,8 @@ export const snackLedgerEntry = sqliteTable(
 			.notNull(),
 	},
 	(table) => [
-		index("snack_ledger_entry_user_id_idx").on(table.userId, table.createdAt),
+		// History pages sort by id (time-ordered TypeIDs) within a user.
+		index("snack_ledger_entry_user_id_idx").on(table.userId, table.id),
 		index("snack_ledger_entry_created_at_idx").on(table.createdAt),
 	],
 )
