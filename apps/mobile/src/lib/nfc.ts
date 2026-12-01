@@ -8,7 +8,12 @@ export type NfcStatus = "ready" | "disabled" | "unsupported"
 
 export async function getNfcStatus(): Promise<NfcStatus> {
 	if (!(await NfcManager.isSupported())) return "unsupported"
-	started ??= NfcManager.start()
+	// Forget a failed start so the next check tries again, instead of
+	// reporting "unsupported" until the app restarts.
+	started ??= NfcManager.start().catch((error) => {
+		started = null
+		throw error
+	})
 	await started
 	// iOS has no NFC on/off switch; isEnabled is Android-only.
 	if (Platform.OS === "android" && !(await NfcManager.isEnabled())) {
