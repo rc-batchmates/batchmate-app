@@ -91,7 +91,7 @@ export function SnackPurchaseSummary({
 	const queryClient = useQueryClient()
 	// Kept outside api.key() so invalidating Snack Bar queries after an undo
 	// doesn't re-run the purchase (which would just return the same entry).
-	const queryKey = ["snack-purchase", idempotencyKey]
+	const queryKey = ["snack-purchase", skuId, idempotencyKey]
 
 	const purchase = useQuery({
 		queryKey,

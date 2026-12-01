@@ -5,7 +5,7 @@ import {
 	useThemeColors,
 } from "@batchmate/ui"
 import { Redirect, useLocalSearchParams, useRouter } from "expo-router"
-import { useCallback, useState } from "react"
+import { useCallback, useMemo } from "react"
 import { ActivityIndicator, ScrollView, View } from "react-native"
 import { useSafeAreaInsets } from "react-native-safe-area-context"
 import { BackHeader } from "../../src/components/back-header"
@@ -25,7 +25,11 @@ export default function SnackScreen() {
 	const router = useRouter()
 	const insets = useSafeAreaInsets()
 	const { data: session, isPending } = useSession()
-	const [freshKey] = useState(newSnackLinkKey)
+	// A new key every time the link arrives without one. A tag tapped while
+	// this screen is already showing can reuse the screen with new params, so
+	// a key made once per mount would point the new tap at the old purchase.
+	// biome-ignore lint/correctness/useExhaustiveDependencies: k and skuId are the triggers
+	const freshKey = useMemo(() => newSnackLinkKey(), [k, skuId])
 	const goHome = useCallback(() => router.replace("/(app)"), [router])
 
 	// Key first, before the login check, so a tap that has to log in first

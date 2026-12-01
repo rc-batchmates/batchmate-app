@@ -39,20 +39,40 @@ export const snackBarPurchase = server.snackBarPurchase.handler(
 
 		const findByKey = () =>
 			context.db
-				.select({ id: snackLedgerEntry.id, userId: snackLedgerEntry.userId })
+				.select({
+					id: snackLedgerEntry.id,
+					userId: snackLedgerEntry.userId,
+					skuId: snackLedgerEntry.skuId,
+				})
 				.from(snackLedgerEntry)
 				.where(eq(snackLedgerEntry.idempotencyKey, input.idempotencyKey))
 				.get()
 
-		const existing = await findByKey()
-		if (existing) {
-			if (existing.userId !== sessionUser.id) {
+		// A key belongs to one user and one snack. Anything else means the link
+		// was shared or edited; refuse rather than show a different purchase.
+		const reuse = (found: {
+			id: TypeId<"sle">
+			userId: string
+			skuId: string | null
+		}) => {
+			if (found.userId !== sessionUser.id) {
 				throw new ORPCError("CONFLICT", {
 					message:
 						"This Snack Bar link was already used by someone else. Tap the tag again to buy one.",
 				})
 			}
-			return respond(existing.id)
+			if (found.skuId !== input.skuId) {
+				throw new ORPCError("CONFLICT", {
+					message:
+						"This Snack Bar link was already used for a different snack. Tap the tag again to buy one.",
+				})
+			}
+			return respond(found.id)
+		}
+
+		const existing = await findByKey()
+		if (existing) {
+			return reuse(existing)
 		}
 
 		const skuId = parseIdOrNotFound(input.skuId, "sku")
@@ -91,9 +111,9 @@ export const snackBarPurchase = server.snackBarPurchase.handler(
 		}
 
 		const raced = await findByKey()
-		if (!raced || raced.userId !== sessionUser.id) {
+		if (!raced) {
 			throw new ORPCError("CONFLICT")
 		}
-		return respond(raced.id)
+		return reuse(raced)
 	},
 )
