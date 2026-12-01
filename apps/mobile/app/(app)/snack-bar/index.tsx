@@ -62,7 +62,7 @@ export default function SnackBarScreen() {
 
 			<SnackBarBalance balanceCents={summary.data?.balanceCents} />
 
-			<SnackBarSettleUp />
+			<SnackBarSettleUp contact={summary.data?.contact} />
 
 			{summary.data?.isAdmin && (
 				<Pressable

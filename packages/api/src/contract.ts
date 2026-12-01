@@ -173,6 +173,14 @@ const SnackLedgerEntrySchema = z.object({
 const SnackBarSummarySchema = z.object({
 	balanceCents: z.number().int(),
 	isAdmin: z.boolean(),
+	// Who to message to settle up: the user with the snackBarTreasurer role.
+	// Null when nobody has it.
+	contact: z
+		.object({
+			name: z.string(),
+			zulipUrl: z.string().nullable(),
+		})
+		.nullable(),
 })
 
 const SnackLedgerPageSchema = z.object({

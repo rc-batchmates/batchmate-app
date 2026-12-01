@@ -75,15 +75,15 @@
     {
       "idx": 10,
       "version": "6",
-      "when": 1796107254466,
+      "when": 1796108514254,
       "tag": "0010_admin_roles",
       "breakpoints": true
     },
     {
       "idx": 11,
       "version": "6",
-      "when": 1796107261862,
-      "tag": "0011_seed_snack_bar_admins",
+      "when": 1796108514729,
+      "tag": "0011_seed_snack_bar_roles",
       "breakpoints": true
     }
   ]

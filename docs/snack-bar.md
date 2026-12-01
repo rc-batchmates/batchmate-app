@@ -14,9 +14,13 @@ It is not a payment system. Internally the data is a ledger
   rewrites history.
 - A user can void their own purchase while it is < 24h old **and** no
   payment has been recorded after it. Admins can void anything.
-- Admins are users with the `snackBarAdmin` (or `admin`) role from Better
-  Auth's admin plugin. Roles and their permissions are defined in
-  `packages/auth/src/permissions.ts`.
+- Admins are users with the `snackBarAdmin`, `snackBarTreasurer` or `admin`
+  role from Better Auth's admin plugin. Roles and their permissions are
+  defined in `packages/auth/src/permissions.ts`.
+- The treasurer is who the app tells people to message to settle up. The
+  name and Zulip DM link come from `snackBarSummary`, so changing treasurer is
+  a role change, not an app release. Zulip IDs are copied from RC profiles at
+  login.
 
 ## The tap flow
 
@@ -50,8 +54,9 @@ matters, so dev-written tags only resolve against the DB they were created in.
 
 ## Before shipping
 
-- Migration `0011` grants `snackBarAdmin` to the existing admins. Anyone who
-  hadn't signed in yet needs the role granted after their first login:
+- Migration `0011` grants `snackBarAdmin` to Walter and `snackBarTreasurer` to
+  Rose. Anyone who hadn't signed in yet needs the role granted after their
+  first login:
   `UPDATE user SET role = 'snackBarAdmin' WHERE rc_id = '<RC id>';`
 - Native modules were added (NFC, sharing, file-system), so this needs a
   store build, not an EAS update. Bump `version` in `app.json`.

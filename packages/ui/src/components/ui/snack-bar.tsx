@@ -1,4 +1,4 @@
-import type { SnackLedgerEntry } from "@batchmate/api-client"
+import type { SnackBarSummary, SnackLedgerEntry } from "@batchmate/api-client"
 import { Ban, Cookie, HandCoins } from "lucide-react-native"
 import { type ReactNode, useState } from "react"
 import { Pressable, View } from "react-native"
@@ -371,24 +371,27 @@ export function SnackBarEntryDetail({
 	)
 }
 
-// Who people pay to settle their tab. Collection is manual for now.
-export const SNACK_BAR_CONTACT = {
-	label: "Rose Hall (F2'25)",
-	zulipUrl: "https://recurse.zulipchat.com/#narrow/dm/902138",
-}
-
-export function SnackBarSettleUp() {
+// Who people pay to settle their tab (from the server, so it can change
+// without an app release). Collection is manual for now.
+export function SnackBarSettleUp({
+	contact,
+}: {
+	contact: SnackBarSummary["contact"] | undefined
+}) {
+	if (!contact) return null
 	return (
 		<View className="flex-row items-center gap-3 rounded-xl border border-cyan/20 bg-cyan/5 px-4 py-3">
 			<Text className="flex-1 text-xs text-text-secondary">
-				Want to settle your tab? Tell {SNACK_BAR_CONTACT.label} on Zulip!
+				Want to settle your tab? Tell {contact.name} on Zulip!
 			</Text>
-			<ExternalLink
-				href={SNACK_BAR_CONTACT.zulipUrl}
-				className="h-8 items-center justify-center rounded-md bg-cyan px-3"
-			>
-				<Text className="text-xs font-semibold text-background">Message</Text>
-			</ExternalLink>
+			{contact.zulipUrl && (
+				<ExternalLink
+					href={contact.zulipUrl}
+					className="h-8 items-center justify-center rounded-md bg-cyan px-3"
+				>
+					<Text className="text-xs font-semibold text-background">Message</Text>
+				</ExternalLink>
+			)}
 		</View>
 	)
 }

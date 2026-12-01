@@ -25,6 +25,9 @@ export const roles = {
 	}),
 	// Manages SKUs, tags, balances, payments and exports.
 	snackBarAdmin: ac.newRole({ snackBar: ["manage"] }),
+	// A Snack Bar admin who also collects payments: the app tells people to
+	// message them on Zulip to settle up.
+	snackBarTreasurer: ac.newRole({ snackBar: ["manage"] }),
 }
 
 export type Role = keyof typeof roles
@@ -51,4 +54,8 @@ export function hasPermission(
 				Object.hasOwn(authorizers, r) &&
 				authorizers[r].authorize(permissions).success,
 		)
+}
+
+export function hasRole(role: string | null | undefined, name: Role) {
+	return (role ?? "").split(",").includes(name)
 }

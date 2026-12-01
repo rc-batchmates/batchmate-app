@@ -1,7 +1,7 @@
 {
   "version": "6",
   "dialect": "sqlite",
-  "id": "c7ec585c-396b-4ce7-8ef7-3d7af8864703",
+  "id": "6fd38c15-fdd3-410a-a742-52e8b1d90c4d",
   "prevId": "e5853909-b7f4-440e-b38b-e9980a095ec2",
   "tables": {
     "recurse_profile": {
@@ -633,6 +633,13 @@
         "rc_last_name": {
           "name": "rc_last_name",
           "type": "text",
+          "primaryKey": false,
+          "notNull": false,
+          "autoincrement": false
+        },
+        "zulip_id": {
+          "name": "zulip_id",
+          "type": "integer",
           "primaryKey": false,
           "notNull": false,
           "autoincrement": false

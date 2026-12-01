@@ -32,7 +32,7 @@ function SnackBarPage() {
 		<PageLayout title="Snack Bar" subtitle={<BackButton />}>
 			<SnackBarBalance balanceCents={summary.data?.balanceCents} />
 
-			<SnackBarSettleUp />
+			<SnackBarSettleUp contact={summary.data?.contact} />
 
 			{summary.data?.isAdmin && (
 				<Link

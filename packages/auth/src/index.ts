@@ -55,6 +55,7 @@ export function createAuth(db: Database, env: AuthEnv) {
 								email: profile.email,
 								image: profile.image_path,
 								rcId: String(profile.id),
+								zulipId: profile.zulip_id ?? null,
 								github: profile.github ?? null,
 								twitter: profile.twitter ?? null,
 								linkedin: profile.linkedin ?? null,
@@ -86,6 +87,7 @@ export function createAuth(db: Database, env: AuthEnv) {
 				rcId: { type: "string", required: false, input: false },
 				rcFirstName: { type: "string", required: false, input: false },
 				rcLastName: { type: "string", required: false, input: false },
+				zulipId: { type: "number", required: false, input: false },
 				accessControlUserId: { type: "string", required: false, input: false },
 				accessControlVirtualCardId: {
 					type: "string",

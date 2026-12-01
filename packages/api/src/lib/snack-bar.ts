@@ -1,8 +1,8 @@
-import { hasPermission } from "@batchmate/auth/permissions"
+import { hasPermission, hasRole } from "@batchmate/auth/permissions"
 import { type Database, parseTypeId, type TypeId } from "@batchmate/db"
 import { snackLedgerEntry, type snackSku, user } from "@batchmate/db/schema"
 import { ORPCError } from "@orpc/server"
-import { and, eq, isNull, max, sql } from "drizzle-orm"
+import { and, asc, eq, isNull, like, max, sql } from "drizzle-orm"
 import { alias } from "drizzle-orm/sqlite-core"
 import type { BaseContext } from "../context"
 import type { SnackLedgerEntry, SnackSku } from "../contract"
@@ -29,6 +29,27 @@ export function requireAdmin(context: { user: BaseContext["user"] }) {
 
 export function isAdmin(sessionUser: SessionUser) {
 	return hasPermission(sessionUser.role, { snackBar: ["manage"] })
+}
+
+const ZULIP_URL = "https://recurse.zulipchat.com"
+
+// The settle-up contact shown to everyone: the snackBarTreasurer. Roles are
+// comma-separated, so LIKE narrows the scan and hasRole makes it exact.
+export async function getSettleUpContact(db: Database) {
+	const candidates = await db
+		.select({ name: user.name, role: user.role, zulipId: user.zulipId })
+		.from(user)
+		.where(like(user.role, "%snackBarTreasurer%"))
+		.orderBy(asc(user.name))
+		.all()
+	const treasurer = candidates.find((u) => hasRole(u.role, "snackBarTreasurer"))
+	if (!treasurer) return null
+	return {
+		name: treasurer.name,
+		zulipUrl: treasurer.zulipId
+			? `${ZULIP_URL}/#narrow/dm/${treasurer.zulipId}`
+			: null,
+	}
 }
 
 // parseTypeId throws on malformed input; treat that the same as a missing row.

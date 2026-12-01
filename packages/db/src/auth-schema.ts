@@ -12,6 +12,7 @@ export const user = sqliteTable("user", {
 	rcId: text("rc_id").unique(),
 	rcFirstName: text("rc_first_name"),
 	rcLastName: text("rc_last_name"),
+	zulipId: integer("zulip_id"),
 	accessControlUserId: text("access_control_user_id"),
 	accessControlVirtualCardId: text("access_control_virtual_card_id"),
 	github: text("github"),

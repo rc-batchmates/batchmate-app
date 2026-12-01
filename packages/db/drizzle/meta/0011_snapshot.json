@@ -1,6 +1,6 @@
 {
-  "id": "df9f4967-20cc-413b-90ad-89e2aaac4517",
-  "prevId": "c7ec585c-396b-4ce7-8ef7-3d7af8864703",
+  "id": "789c9883-73dc-4112-955c-32f991096779",
+  "prevId": "6fd38c15-fdd3-410a-a742-52e8b1d90c4d",
   "version": "6",
   "dialect": "sqlite",
   "tables": {
@@ -633,6 +633,13 @@
         "rc_last_name": {
           "name": "rc_last_name",
           "type": "text",
+          "primaryKey": false,
+          "notNull": false,
+          "autoincrement": false
+        },
+        "zulip_id": {
+          "name": "zulip_id",
+          "type": "integer",
           "primaryKey": false,
           "notNull": false,
           "autoincrement": false

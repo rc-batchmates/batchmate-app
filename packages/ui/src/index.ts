@@ -29,7 +29,6 @@ export {
 	ConfirmButton,
 	formatCents,
 	parseDollarsToCents,
-	SNACK_BAR_CONTACT,
 	SnackBarBalance,
 	SnackBarEntryDetail,
 	SnackBarEntryList,
