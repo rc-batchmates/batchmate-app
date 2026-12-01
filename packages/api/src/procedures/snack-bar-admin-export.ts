@@ -36,6 +36,16 @@ function csvCell(value: string | number | null | undefined) {
 	return /[",\r\n]/.test(s) ? `"${s.replaceAll(`"`, `""`)}"` : s
 }
 
+// Spreadsheets run a cell that starts with one of these as a formula. Names
+// come from RC profiles and notes are typed by admins, so prefix them with '
+// to show them as typed. Amounts aren't passed through this: payments are
+// negative and need to stay numbers.
+const FORMULA_START = /^[=+\-@\t\r]/
+
+function text(value: string | null | undefined) {
+	return value && FORMULA_START.test(value) ? `'${value}` : value
+}
+
 function nextDay(date: string) {
 	const [y, m, d] = date.split("-").map(Number)
 	return new Date(Date.UTC(y, m - 1, d + 1)).toISOString().slice(0, 10)
@@ -95,21 +105,21 @@ export const snackBarAdminExport = server.snackBarAdminExport.handler(
 					entry.id,
 					entry.createdAt.toISOString(),
 					formatSnackBarLocal(entry.createdAt),
-					row.userName,
-					row.userEmail,
+					text(row.userName),
+					text(row.userEmail),
 					row.rcId,
 					entry.kind,
 					entry.skuId,
-					entry.skuName,
+					text(entry.skuName),
 					entry.quantity,
 					(unitPriceCents(entry) / 100).toFixed(2),
 					(entry.amountCents / 100).toFixed(2),
 					entry.source,
-					entry.note,
-					entry.paymentRecipient,
-					row.recordedBy,
+					text(entry.note),
+					text(entry.paymentRecipient),
+					text(row.recordedBy),
 					entry.voidedAt?.toISOString(),
-					row.voidedBy,
+					text(row.voidedBy),
 				]
 					.map(csvCell)
 					.join(","),
