@@ -107,7 +107,7 @@ Pushing to `main` triggers a GitHub Actions workflow that:
 2. Builds all packages with Turborepo
 3. Deploys the API and web app to Cloudflare Workers
 
-The app is served from **recurse.rocks** via Cloudflare.
+The app is served from **batchmate.app** via Cloudflare.
 
 ### Mobile Deployment
 
