@@ -352,6 +352,20 @@ export const contract = oc.router({
 			}),
 		)
 		.output(SnackLedgerMutationResponseSchema),
+	snackBarRemoveOne: oc
+		.route({
+			method: "POST",
+			path: "/snack-bar/transactions/{id}/remove-one",
+		})
+		.input(
+			z.object({
+				id: z.string().min(1),
+				// As for buy-another: if the entry has already moved past this
+				// quantity, nothing is removed and the current entry is returned.
+				expectedQuantity: z.number().int().min(2),
+			}),
+		)
+		.output(SnackLedgerMutationResponseSchema),
 	snackBarVoid: oc
 		.route({ method: "DELETE", path: "/snack-bar/transactions/{id}" })
 		.input(z.object({ id: z.string().min(1) }))

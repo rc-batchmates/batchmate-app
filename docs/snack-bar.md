@@ -35,7 +35,9 @@ The same on Android, iOS and web:
    history, back button) returns that same purchase, even if it was undone
    or the snack has since been archived. A key used by someone else is a 409.
 4. Everyone lands on the same summary (`SnackPurchaseSummary` in
-   `@batchmate/ui`): what, when, how much, current balance, and **Undo**.
+   `@batchmate/ui`): what, when, how much, current balance, **Buy another**
+   and **Undo**. Buy another adds one to the same purchase; with more than
+   one, Undo takes one off, and on the last one it voids the purchase.
    The app stays open on it.
 
 How the tag reaches the app:

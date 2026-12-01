@@ -135,7 +135,12 @@ export function SnackPurchaseSummary({
 		...api.snackBarBuyAnother.mutationOptions(),
 		onSuccess: onEntryChanged,
 	})
-	const busy = undo.isPending || buyAnother.isPending
+	const removeOne = useMutation({
+		...api.snackBarRemoveOne.mutationOptions(),
+		onSuccess: onEntryChanged,
+	})
+	const busy = undo.isPending || buyAnother.isPending || removeOne.isPending
+	const actionError = undo.error ?? buyAnother.error ?? removeOne.error
 
 	useExpireAt(purchase.data?.expiresAt ?? null, onExpire)
 
@@ -220,9 +225,9 @@ export function SnackPurchaseSummary({
 				</View>
 			</View>
 
-			{(undo.error || buyAnother.error) && (
+			{actionError && (
 				<Text className="text-center text-sm text-destructive">
-					{errorText(undo.error ?? buyAnother.error)}
+					{errorText(actionError)}
 				</Text>
 			)}
 
@@ -253,11 +258,23 @@ export function SnackPurchaseSummary({
 								busy && "opacity-50",
 							)}
 							disabled={busy}
-							onPress={() => undo.mutate({ id: entry.id })}
+							// With more than one, Undo takes one off; the last one voids it.
+							onPress={() =>
+								entry.quantity > 1
+									? removeOne.mutate({
+											id: entry.id,
+											expectedQuantity: entry.quantity,
+										})
+									: undo.mutate({ id: entry.id })
+							}
 						>
 							<Undo2 size={16} color={c.danger} />
 							<Text className="text-sm font-semibold text-destructive">
-								{undo.isPending ? "Undoing..." : "Undo"}
+								{undo.isPending || removeOne.isPending
+									? "Undoing..."
+									: entry.quantity > 1
+										? "Undo one"
+										: "Undo"}
 							</Text>
 						</Pressable>
 					</>
