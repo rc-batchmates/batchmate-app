@@ -202,7 +202,30 @@ const SnackAccountSchema = z.object({
 	lastActivityAt: z.string(),
 })
 
-const SnackPriceCentsSchema = z.number().int().min(0).max(100_000)
+// Largest price or single payment. The UI checks against this too.
+export const SNACK_MAX_CENTS = 100_000
+
+// Snack Bar dates (exports, presets) are days in the hub's time zone.
+export const SNACK_BAR_TIME_ZONE = "America/New_York"
+
+// YYYY-MM-DD naming a day that exists, so 2026-02-30 doesn't roll into March.
+export function isValidIsoDate(value: string) {
+	const match = /^(\d{4})-(\d{2})-(\d{2})$/.exec(value)
+	if (!match) return false
+	const [year, month, day] = match.slice(1).map(Number)
+	const date = new Date(Date.UTC(year, month - 1, day))
+	return (
+		date.getUTCFullYear() === year &&
+		date.getUTCMonth() === month - 1 &&
+		date.getUTCDate() === day
+	)
+}
+
+const SnackBarDateSchema = z
+	.string()
+	.refine(isValidIsoDate, "Use a real date, like 2026-10-28.")
+
+const SnackPriceCentsSchema = z.number().int().min(0).max(SNACK_MAX_CENTS)
 
 export type SnackSku = z.infer<typeof SnackSkuSchema>
 export type SnackLedgerEntry = z.infer<typeof SnackLedgerEntrySchema>
@@ -406,14 +429,8 @@ export const contract = oc.router({
 			z.object({
 				userId: z.string().optional(),
 				// Inclusive YYYY-MM-DD dates in America/New_York.
-				from: z
-					.string()
-					.regex(/^\d{4}-\d{2}-\d{2}$/)
-					.optional(),
-				to: z
-					.string()
-					.regex(/^\d{4}-\d{2}-\d{2}$/)
-					.optional(),
+				from: SnackBarDateSchema.optional(),
+				to: SnackBarDateSchema.optional(),
 			}),
 		)
 		.output(z.object({ filename: z.string(), csv: z.string() })),

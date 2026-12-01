@@ -5,9 +5,12 @@ import { ORPCError } from "@orpc/server"
 import { and, asc, eq, isNull, like, max, sql } from "drizzle-orm"
 import { alias } from "drizzle-orm/sqlite-core"
 import type { BaseContext } from "../context"
-import type { SnackLedgerEntry, SnackSku } from "../contract"
+import {
+	SNACK_BAR_TIME_ZONE,
+	type SnackLedgerEntry,
+	type SnackSku,
+} from "../contract"
 
-export const SNACK_BAR_TIME_ZONE = "America/New_York"
 const USER_VOID_WINDOW_MS = 24 * 60 * 60 * 1000
 
 type SessionUser = NonNullable<BaseContext["user"]>

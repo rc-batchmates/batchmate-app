@@ -1,4 +1,11 @@
-import type { Client, SnackAccount, SnackSku } from "@batchmate/api-client"
+import {
+	type Client,
+	isValidIsoDate,
+	SNACK_BAR_TIME_ZONE,
+	SNACK_MAX_CENTS,
+	type SnackAccount,
+	type SnackSku,
+} from "@batchmate/api-client"
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query"
 import { Archive, ArchiveRestore, Pencil } from "lucide-react-native"
 import { type ReactNode, useMemo, useState } from "react"
@@ -107,7 +114,8 @@ function SkuEditor({
 	const [name, setName] = useState(initialName)
 	const [price, setPrice] = useState(initialPrice)
 	const priceCents = parseDollarsToCents(price)
-	const valid = name.trim().length > 0 && priceCents !== null
+	const tooLarge = priceCents !== null && priceCents > SNACK_MAX_CENTS
+	const valid = name.trim().length > 0 && priceCents !== null && !tooLarge
 
 	return (
 		<View className="gap-2">
@@ -118,6 +126,11 @@ function SkuEditor({
 				placeholder="Price, e.g. 1.50"
 				keyboardType="decimal-pad"
 			/>
+			{tooLarge && (
+				<Text className="text-xs text-destructive">
+					Prices go up to {formatCents(SNACK_MAX_CENTS)}.
+				</Text>
+			)}
 			<View className="flex-row gap-2">
 				<PrimaryButton
 					className="flex-1"
@@ -205,6 +218,13 @@ export function SnackBarSkuManager({
 			invalidate()
 		},
 	})
+	// Separate from update so archiving one snack doesn't close (and discard)
+	// the editor open on another.
+	const archive = useMutation({
+		...api.snackBarAdminSkuUpdate.mutationOptions(),
+		onSuccess: invalidate,
+	})
+	const mutationError = update.error ?? archive.error
 
 	return (
 		<View className="gap-6">
@@ -238,9 +258,9 @@ export function SnackBarSkuManager({
 						{errorText(skus.error)}
 					</Text>
 				)}
-				{update.error && (
+				{mutationError && (
 					<Text className="text-sm text-destructive">
-						{errorText(update.error)}
+						{errorText(mutationError)}
 					</Text>
 				)}
 				{skus.data?.length === 0 && (
@@ -293,9 +313,9 @@ export function SnackBarSkuManager({
 											? `Unarchive ${sku.name}`
 											: `Archive ${sku.name}`
 									}
-									disabled={update.isPending}
+									disabled={archive.isPending}
 									onPress={() =>
-										update.mutate({ id: sku.id, archived: !sku.archived })
+										archive.mutate({ id: sku.id, archived: !sku.archived })
 									}
 								>
 									{sku.archived ? (
@@ -479,6 +499,7 @@ export function SnackBarAccountDetail({
 		account.balanceCents > 0 ? (account.balanceCents / 100).toFixed(2) : ""
 	const amountValue = amount ?? suggested
 	const amountCents = parseDollarsToCents(amountValue)
+	const tooLarge = amountCents !== null && amountCents > SNACK_MAX_CENTS
 
 	return (
 		<View className="gap-6">
@@ -497,6 +518,12 @@ export function SnackBarAccountDetail({
 					placeholder="Amount, e.g. 5.00"
 					keyboardType="decimal-pad"
 				/>
+				{tooLarge && (
+					<Text className="text-xs text-destructive">
+						Payments go up to {formatCents(SNACK_MAX_CENTS)} at a time. Record
+						the rest as a second payment.
+					</Text>
+				)}
 				<Input
 					value={note}
 					onChangeText={setNote}
@@ -509,9 +536,9 @@ export function SnackBarAccountDetail({
 				/>
 				<PrimaryButton
 					label={payment.isPending ? "Recording..." : "Record payment"}
-					disabled={!amountCents || payment.isPending}
+					disabled={!amountCents || tooLarge || payment.isPending}
 					onPress={() => {
-						if (!amountCents) return
+						if (!amountCents || tooLarge) return
 						payment.mutate({
 							userId,
 							amountCents,
@@ -558,14 +585,31 @@ export function SnackBarAccountDetail({
 	)
 }
 
-function isoDate(date: Date) {
-	const y = date.getFullYear()
-	const m = String(date.getMonth() + 1).padStart(2, "0")
-	const d = String(date.getDate()).padStart(2, "0")
-	return `${y}-${m}-${d}`
+// Today in the Snack Bar's time zone (the server reads export dates there),
+// as [year, month 1-12, day]. Falls back to the device's date if Intl can't
+// do time zones.
+function snackBarToday(): [number, number, number] {
+	try {
+		const match = /^(\d{2})\/(\d{2})\/(\d{4})$/.exec(
+			new Date().toLocaleDateString("en-US", {
+				timeZone: SNACK_BAR_TIME_ZONE,
+				year: "numeric",
+				month: "2-digit",
+				day: "2-digit",
+			}),
+		)
+		if (match) return [Number(match[3]), Number(match[1]), Number(match[2])]
+	} catch {}
+	const now = new Date()
+	return [now.getFullYear(), now.getMonth() + 1, now.getDate()]
 }
 
-const DATE_PATTERN = /^\d{4}-\d{2}-\d{2}$/
+// YYYY-MM-DD for a calendar day. UTC so the device's zone can't shift it;
+// month and day overflow like Date.UTC (day 0 is the last day of the month
+// before).
+function isoDate(year: number, month: number, day: number) {
+	return new Date(Date.UTC(year, month - 1, day)).toISOString().slice(0, 10)
+}
 
 export function SnackBarExport({
 	api,
@@ -595,22 +639,24 @@ export function SnackBarExport({
 		},
 	})
 
-	const fromValid = from === "" || DATE_PATTERN.test(from)
-	const toValid = to === "" || DATE_PATTERN.test(to)
+	const fromValid = from === "" || isValidIsoDate(from)
+	const toValid = to === "" || isValidIsoDate(to)
+	const datesValid = fromValid && toValid
+	const ordered = !datesValid || !from || !to || from <= to
 	const selectedUser = accounts.data?.find((a) => a.userId === userId)
 
-	const now = new Date()
+	const [year, month, day] = snackBarToday()
 	const presets = [
 		{ label: "All time", from: "", to: "" },
 		{
 			label: "This month",
-			from: isoDate(new Date(now.getFullYear(), now.getMonth(), 1)),
-			to: isoDate(now),
+			from: isoDate(year, month, 1),
+			to: isoDate(year, month, day),
 		},
 		{
 			label: "Last month",
-			from: isoDate(new Date(now.getFullYear(), now.getMonth() - 1, 1)),
-			to: isoDate(new Date(now.getFullYear(), now.getMonth(), 0)),
+			from: isoDate(year, month - 1, 1),
+			to: isoDate(year, month, 0),
 		},
 	]
 
@@ -675,12 +721,17 @@ export function SnackBarExport({
 
 			<PrimaryButton
 				label={exportCsv.isPending ? "Exporting..." : "Export CSV"}
-				disabled={!fromValid || !toValid || exportCsv.isPending}
+				disabled={!datesValid || !ordered || exportCsv.isPending}
 				onPress={() => exportCsv.mutate()}
 			/>
-			{(!fromValid || !toValid) && (
+			{!datesValid && (
 				<Text className="text-xs text-destructive">
-					Dates must look like 2026-10-28.
+					Dates must be real days, like 2026-10-28.
+				</Text>
+			)}
+			{!ordered && (
+				<Text className="text-xs text-destructive">
+					The start date must be on or before the end date.
 				</Text>
 			)}
 			{exportCsv.error && (

@@ -1,4 +1,5 @@
 import { snackLedgerEntry, user } from "@batchmate/db/schema"
+import { ORPCError } from "@orpc/server"
 import { and, asc, eq, gte, lt, type SQL } from "drizzle-orm"
 import { alias } from "drizzle-orm/sqlite-core"
 import { server } from "../context"
@@ -57,6 +58,11 @@ const voider = alias(user, "voider")
 export const snackBarAdminExport = server.snackBarAdminExport.handler(
 	async ({ context, input }) => {
 		requireAdmin(context)
+		if (input.from && input.to && input.from > input.to) {
+			throw new ORPCError("BAD_REQUEST", {
+				message: "The start date must be on or before the end date.",
+			})
+		}
 
 		const conditions: SQL[] = []
 		if (input.userId) {
@@ -129,7 +135,8 @@ export const snackBarAdminExport = server.snackBarAdminExport.handler(
 		const today = formatSnackBarLocal(new Date()).slice(0, 10)
 		return {
 			filename: `snack-bar_${input.from ?? "all"}_to_${input.to ?? today}.csv`,
-			csv: `${lines.join("\r\n")}\r\n`,
+			// The BOM tells Excel it's UTF-8; without it, "José" opens as "JosÃ©".
+			csv: `\uFEFF${lines.join("\r\n")}\r\n`,
 		}
 	},
 )
