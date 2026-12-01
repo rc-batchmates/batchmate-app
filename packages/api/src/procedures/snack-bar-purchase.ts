@@ -34,6 +34,7 @@ export const snackBarPurchase = server.snackBarPurchase.handler(
 			return {
 				entry: toEntryDto(row, canUserVoid(row.entry, latestPaymentAt)),
 				balanceCents,
+				serverTime: new Date().toISOString(),
 			}
 		}
 

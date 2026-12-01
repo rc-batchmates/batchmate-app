@@ -307,7 +307,13 @@ export const contract = oc.router({
 				source: z.enum(["nfc", "web"]),
 			}),
 		)
-		.output(SnackLedgerMutationResponseSchema),
+		.output(
+			SnackLedgerMutationResponseSchema.extend({
+				// The server's clock, so the client can tell how old the purchase is
+				// without trusting its own clock.
+				serverTime: z.string(),
+			}),
+		),
 	snackBarBuyAnother: oc
 		.route({
 			method: "POST",

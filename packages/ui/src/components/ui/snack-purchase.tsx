@@ -32,6 +32,8 @@ export function newSnackLinkKey(length = 22) {
 }
 
 type PurchaseResult = { entry: SnackLedgerEntry; balanceCents: number }
+// expiresAt is on this device's clock: when to leave the summary.
+type PurchaseState = PurchaseResult & { expiresAt: number }
 
 function errorText(error: unknown) {
 	return error instanceof Error ? error.message : "Something went wrong."
@@ -96,13 +98,19 @@ export function SnackPurchaseSummary({
 	const purchase = useQuery({
 		queryKey,
 		queryFn: async () => {
-			const result = await api.snackBarPurchase.call({
+			const { serverTime, ...result } = await api.snackBarPurchase.call({
 				skuId,
 				idempotencyKey,
 				source,
 			})
 			queryClient.invalidateQueries({ queryKey: api.key() })
-			return result
+			// Age by the server's clock, deadline on ours, so a device clock
+			// that's off doesn't close the summary early (or keep it up late).
+			const ageMs = Date.parse(serverTime) - Date.parse(result.entry.createdAt)
+			return {
+				...result,
+				expiresAt: Date.now() + SNACK_SUMMARY_TTL_MS - ageMs,
+			} satisfies PurchaseState
 		},
 		staleTime: Number.POSITIVE_INFINITY,
 		gcTime: Number.POSITIVE_INFINITY,
@@ -113,7 +121,10 @@ export function SnackPurchaseSummary({
 	})
 
 	const onEntryChanged = (result: PurchaseResult) => {
-		queryClient.setQueryData<PurchaseResult>(queryKey, result)
+		queryClient.setQueryData<PurchaseState>(
+			queryKey,
+			(prev) => prev && { ...prev, ...result },
+		)
 		queryClient.invalidateQueries({ queryKey: api.key() })
 	}
 	const undo = useMutation({
@@ -126,11 +137,7 @@ export function SnackPurchaseSummary({
 	})
 	const busy = undo.isPending || buyAnother.isPending
 
-	const createdAt = purchase.data?.entry.createdAt
-	useExpireAt(
-		createdAt ? Date.parse(createdAt) + SNACK_SUMMARY_TTL_MS : null,
-		onExpire,
-	)
+	useExpireAt(purchase.data?.expiresAt ?? null, onExpire)
 
 	if (purchase.isPending) {
 		return (
