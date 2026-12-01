@@ -12,12 +12,12 @@ type Env = {
 		DB: D1Database
 		SECURITY_COMPUTER: Fetcher
 		BETTER_AUTH_SECRET: string
-		// Legacy OAuth app — callback registered for recurse.rocks (+ localhost).
+		// Original OAuth app — callback registered for localhost. Used for every
+		// host except batchmate.app, which in practice means local dev.
 		RC_CLIENT_ID: string
 		RC_CLIENT_SECRET: string
-		// New OAuth app — callback registered for batchmate.app. Required for
-		// any login that lands on batchmate.app. Token refresh for sessions
-		// minted there also uses these creds, so do not unset until Phase 3.
+		// OAuth app with the batchmate.app callback. Required for any login that
+		// lands on batchmate.app; token refresh for those sessions uses it too.
 		RC_BATCHMATE_CLIENT_ID: string
 		RC_BATCHMATE_CLIENT_SECRET: string
 		DOORBOT_TOKEN?: string
@@ -44,22 +44,8 @@ function rcOAuthCredsForHost(
 
 const app = new Hono<Env>()
 
-// Legacy host redirect. Browser hits to recurse.rocks land on batchmate.app
-// for everything except /api/v1/* — old mobile builds still talk to the API
-// on recurse.rocks until they update. Always 302, never 301: we plan to
-// reuse recurse.rocks for a different product later. The `?from=recurse.rocks`
-// marker lets the client banner detect the redirect even when the browser
-// doesn't forward a Referer (direct-typed URL, bookmark, etc.).
 app.use(async (c, next) => {
 	const url = new URL(c.req.url)
-	if (
-		url.hostname === "recurse.rocks" &&
-		!url.pathname.startsWith("/api/v1/")
-	) {
-		url.hostname = "batchmate.app"
-		url.searchParams.set("from", "recurse.rocks")
-		return c.redirect(url.toString(), 302)
-	}
 	// batchmate.recurse.com is RC's custom-subdomain reverse proxy
 	// (github.com/recursecenter/proxy) pointed at batchmate.app. It rewrites
 	// the Host header to batchmate.app and preserves the original host only in

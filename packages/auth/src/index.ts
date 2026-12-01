@@ -70,9 +70,6 @@ export function createAuth(db: Database, env: AuthEnv) {
 		trustedOrigins: [
 			"https://batchmate.app",
 			"http://batchmate.app",
-			// Legacy host — remove in Phase 3 once recurse.rocks is retired.
-			"http://recurse.rocks",
-			"https://recurse.rocks",
 			"http://localhost:5173",
 			"http://localhost:8787",
 			"batchmate://",
