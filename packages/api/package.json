@@ -9,6 +9,7 @@
 		"./contract": "./src/contract.ts"
 	},
 	"dependencies": {
+		"@batchmate/auth": "workspace:*",
 		"@batchmate/db": "workspace:*",
 		"@batchmate/recurse-api": "workspace:*",
 		"@batchmate/security-api": "workspace:*",

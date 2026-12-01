@@ -146,6 +146,92 @@ export type PresentationsListResponse = z.infer<
 	typeof PresentationsListResponseSchema
 >
 
+const SnackSkuSchema = z.object({
+	id: z.string(),
+	name: z.string(),
+	priceCents: z.number().int(),
+	archived: z.boolean(),
+})
+
+const SnackLedgerEntrySchema = z.object({
+	id: z.string(),
+	kind: z.enum(["purchase", "payment"]),
+	skuId: z.string().nullable(),
+	skuName: z.string().nullable(),
+	quantity: z.number().int(),
+	// Purchases: price per snack. Payments: same as amountCents.
+	unitPriceCents: z.number().int(),
+	amountCents: z.number().int(),
+	source: z.enum(["nfc", "web", "admin"]),
+	note: z.string().nullable(),
+	recordedByName: z.string().nullable(),
+	createdAt: z.string(),
+	voidedAt: z.string().nullable(),
+	canVoid: z.boolean(),
+})
+
+const SnackBarSummarySchema = z.object({
+	balanceCents: z.number().int(),
+	isAdmin: z.boolean(),
+	// Who to message to settle up: the user with the snackBarTreasurer role.
+	// Null when nobody has it.
+	contact: z
+		.object({
+			name: z.string(),
+			zulipUrl: z.string().nullable(),
+		})
+		.nullable(),
+})
+
+const SnackLedgerPageSchema = z.object({
+	entries: z.array(SnackLedgerEntrySchema),
+	nextCursor: z.string().nullable(),
+})
+
+const SnackLedgerMutationResponseSchema = z.object({
+	entry: SnackLedgerEntrySchema,
+	balanceCents: z.number().int(),
+})
+
+const SnackAccountSchema = z.object({
+	userId: z.string(),
+	name: z.string(),
+	image: z.string().nullable(),
+	rcId: z.string().nullable(),
+	balanceCents: z.number().int(),
+	lastActivityAt: z.string(),
+})
+
+// Largest price or single payment. The UI checks against this too.
+export const SNACK_MAX_CENTS = 100_000
+
+// Snack Bar dates (exports, presets) are days in the hub's time zone.
+export const SNACK_BAR_TIME_ZONE = "America/New_York"
+
+// YYYY-MM-DD naming a day that exists, so 2026-02-30 doesn't roll into March.
+export function isValidIsoDate(value: string) {
+	const match = /^(\d{4})-(\d{2})-(\d{2})$/.exec(value)
+	if (!match) return false
+	const [year, month, day] = match.slice(1).map(Number)
+	const date = new Date(Date.UTC(year, month - 1, day))
+	return (
+		date.getUTCFullYear() === year &&
+		date.getUTCMonth() === month - 1 &&
+		date.getUTCDate() === day
+	)
+}
+
+const SnackBarDateSchema = z
+	.string()
+	.refine(isValidIsoDate, "Use a real date, like 2026-10-28.")
+
+const SnackPriceCentsSchema = z.number().int().min(0).max(SNACK_MAX_CENTS)
+
+export type SnackSku = z.infer<typeof SnackSkuSchema>
+export type SnackLedgerEntry = z.infer<typeof SnackLedgerEntrySchema>
+export type SnackBarSummary = z.infer<typeof SnackBarSummarySchema>
+export type SnackAccount = z.infer<typeof SnackAccountSchema>
+
 export const contract = oc.router({
 	health: oc.route({ method: "GET", path: "/health" }).output(
 		z.object({
@@ -223,6 +309,150 @@ export const contract = oc.router({
 		.route({ method: "DELETE", path: "/presentations/{id}" })
 		.input(PresentationsDeleteInputSchema)
 		.output(z.object({ success: z.boolean() })),
+	snackBarSummary: oc
+		.route({ method: "GET", path: "/snack-bar" })
+		.output(SnackBarSummarySchema),
+	snackBarTransactions: oc
+		.route({ method: "GET", path: "/snack-bar/transactions" })
+		.input(
+			z.object({
+				cursor: z.string().optional(),
+				limit: z.coerce.number().int().min(1).max(100).optional(),
+			}),
+		)
+		.output(SnackLedgerPageSchema),
+	snackBarTransaction: oc
+		.route({ method: "GET", path: "/snack-bar/transactions/{id}" })
+		.input(z.object({ id: z.string().min(1) }))
+		.output(SnackLedgerEntrySchema),
+	snackBarPurchase: oc
+		.route({ method: "POST", path: "/snack-bar/purchases" })
+		.input(
+			z.object({
+				skuId: z.string().min(1),
+				// Lives in the snack link's URL, so keep it URL-safe.
+				idempotencyKey: z.string().regex(/^[A-Za-z0-9_-]{8,64}$/),
+				source: z.enum(["nfc", "web"]),
+			}),
+		)
+		.output(
+			SnackLedgerMutationResponseSchema.extend({
+				// The server's clock, so the client can tell how old the purchase is
+				// without trusting its own clock.
+				serverTime: z.string(),
+			}),
+		),
+	snackBarBuyAnother: oc
+		.route({
+			method: "POST",
+			path: "/snack-bar/transactions/{id}/buy-another",
+		})
+		.input(
+			z.object({
+				id: z.string().min(1),
+				// The quantity the client last saw. If the entry has already moved
+				// past it (a retried or double-sent tap), nothing is added and the
+				// current entry is returned.
+				expectedQuantity: z.number().int().min(1),
+			}),
+		)
+		.output(SnackLedgerMutationResponseSchema),
+	snackBarRemoveOne: oc
+		.route({
+			method: "POST",
+			path: "/snack-bar/transactions/{id}/remove-one",
+		})
+		.input(
+			z.object({
+				id: z.string().min(1),
+				// As for buy-another: if the entry has already moved past this
+				// quantity, nothing is removed and the current entry is returned.
+				expectedQuantity: z.number().int().min(2),
+			}),
+		)
+		.output(SnackLedgerMutationResponseSchema),
+	snackBarVoid: oc
+		.route({ method: "DELETE", path: "/snack-bar/transactions/{id}" })
+		.input(z.object({ id: z.string().min(1) }))
+		.output(SnackLedgerMutationResponseSchema),
+	snackBarSku: oc
+		.route({ method: "GET", path: "/snack-bar/skus/{id}" })
+		.input(z.object({ id: z.string().min(1) }))
+		.output(SnackSkuSchema),
+	snackBarAdminSkus: oc
+		.route({ method: "GET", path: "/snack-bar/admin/skus" })
+		.output(z.array(SnackSkuSchema)),
+	snackBarAdminSkuCreate: oc
+		.route({ method: "POST", path: "/snack-bar/admin/skus" })
+		.input(
+			z.object({
+				name: z.string().trim().min(1).max(80),
+				priceCents: SnackPriceCentsSchema,
+			}),
+		)
+		.output(SnackSkuSchema),
+	snackBarAdminSkuUpdate: oc
+		.route({ method: "PATCH", path: "/snack-bar/admin/skus/{id}" })
+		.input(
+			z.object({
+				id: z.string().min(1),
+				name: z.string().trim().min(1).max(80).optional(),
+				priceCents: SnackPriceCentsSchema.optional(),
+				archived: z.boolean().optional(),
+			}),
+		)
+		.output(SnackSkuSchema),
+	snackBarAdminAccounts: oc
+		.route({ method: "GET", path: "/snack-bar/admin/accounts" })
+		.input(
+			z.object({
+				// "unsettled" (default): non-zero balances. "all": anyone with history.
+				scope: z.enum(["unsettled", "all"]).optional(),
+			}),
+		)
+		.output(z.array(SnackAccountSchema)),
+	snackBarAdminAccount: oc
+		.route({ method: "GET", path: "/snack-bar/admin/accounts/{userId}" })
+		.input(z.object({ userId: z.string().min(1) }))
+		.output(
+			z.object({
+				account: SnackAccountSchema,
+				entries: z.array(SnackLedgerEntrySchema),
+			}),
+		),
+	snackBarAdminPayment: oc
+		.route({
+			method: "POST",
+			path: "/snack-bar/admin/accounts/{userId}/payments",
+		})
+		.input(
+			z.object({
+				userId: z.string().min(1),
+				amountCents: SnackPriceCentsSchema.refine((n) => n > 0),
+				note: z.string().trim().max(200).optional(),
+				// Who the money was handed or Venmo'd to.
+				recipient: z.string().trim().max(100).optional(),
+				// Client-generated per payment, so a double-tap or a retry after a
+				// timeout records it once.
+				idempotencyKey: z.string().regex(/^[A-Za-z0-9_-]{8,64}$/),
+			}),
+		)
+		.output(SnackLedgerMutationResponseSchema),
+	snackBarAdminVoid: oc
+		.route({ method: "DELETE", path: "/snack-bar/admin/transactions/{id}" })
+		.input(z.object({ id: z.string().min(1) }))
+		.output(SnackLedgerMutationResponseSchema),
+	snackBarAdminExport: oc
+		.route({ method: "GET", path: "/snack-bar/admin/export" })
+		.input(
+			z.object({
+				userId: z.string().optional(),
+				// Inclusive YYYY-MM-DD dates in America/New_York.
+				from: SnackBarDateSchema.optional(),
+				to: SnackBarDateSchema.optional(),
+			}),
+		)
+		.output(z.object({ filename: z.string(), csv: z.string() })),
 })
 
 export type Contract = typeof contract

@@ -4,7 +4,8 @@
 	"private": true,
 	"type": "module",
 	"exports": {
-		".": "./src/index.ts"
+		".": "./src/index.ts",
+		"./redirect": "./src/redirect.ts"
 	},
 	"dependencies": {
 		"@orpc/client": "^1.0.0",

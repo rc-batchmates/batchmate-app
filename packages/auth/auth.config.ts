@@ -6,16 +6,18 @@
 
 import { betterAuth } from "better-auth"
 import { drizzleAdapter } from "better-auth/adapters/drizzle"
-import { genericOAuth } from "better-auth/plugins"
+import { admin, genericOAuth } from "better-auth/plugins"
 import Database from "better-sqlite3"
 import { drizzle } from "drizzle-orm/better-sqlite3"
 import { authOptions } from "./src/index.js"
+import { adminOptions } from "./src/permissions.js"
 
 const sqlite = new Database(":memory:")
 
 export const auth = betterAuth({
 	...authOptions,
 	plugins: [
+		admin(adminOptions),
 		genericOAuth({
 			config: [
 				{
