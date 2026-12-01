@@ -56,7 +56,7 @@ matters, so dev-written tags only resolve against the DB they were created in.
 
 ## Before shipping
 
-- Migration `0011` grants `snackBarAdmin` to Walter and `snackBarTreasurer` to
+- Migration `0007` grants `snackBarAdmin` to Walter and `snackBarTreasurer` to
   Rose. Anyone who hadn't signed in yet needs the role granted after their
   first login:
   `UPDATE user SET role = 'snackBarAdmin' WHERE rc_id = '<RC id>';`
