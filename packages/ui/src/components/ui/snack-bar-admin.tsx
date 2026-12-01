@@ -1,7 +1,7 @@
 import type { Client, SnackAccount, SnackSku } from "@batchmate/api-client"
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query"
 import { Archive, ArchiveRestore, Pencil } from "lucide-react-native"
-import { type ReactNode, useState } from "react"
+import { type ReactNode, useMemo, useState } from "react"
 import { Image, Pressable, View } from "react-native"
 import { cn } from "../../lib/cn"
 import { getInitials } from "../../lib/stint-labels"
@@ -14,6 +14,7 @@ import {
 	SnackBarBalance,
 	SnackBarEntryList,
 } from "./snack-bar"
+import { newSnackLinkKey } from "./snack-purchase"
 import { Text } from "./text"
 
 function errorText(error: unknown) {
@@ -433,6 +434,16 @@ export function SnackBarAccountDetail({
 	const [amount, setAmount] = useState<string | null>(null)
 	const [note, setNote] = useState("")
 	const [recipient, setRecipient] = useState("")
+	// Bumped after each recorded payment so the next one gets a new key.
+	const [recorded, setRecorded] = useState(0)
+	// One key per payment as entered: a double-tap or a retry after a timeout
+	// reuses it and the server records the payment once. Editing the form, or
+	// a successful payment, starts a new one.
+	// biome-ignore lint/correctness/useExhaustiveDependencies: the form fields are the triggers
+	const paymentKey = useMemo(
+		() => newSnackLinkKey(),
+		[userId, amount, note, recipient, recorded],
+	)
 
 	const invalidate = () =>
 		queryClient.invalidateQueries({ queryKey: api.key() })
@@ -443,6 +454,7 @@ export function SnackBarAccountDetail({
 			setAmount(null)
 			setNote("")
 			setRecipient("")
+			setRecorded((n) => n + 1)
 			invalidate()
 		},
 	})
@@ -505,6 +517,7 @@ export function SnackBarAccountDetail({
 							amountCents,
 							note: note.trim() || undefined,
 							recipient: recipient.trim() || undefined,
+							idempotencyKey: paymentKey,
 						})
 					}}
 				/>

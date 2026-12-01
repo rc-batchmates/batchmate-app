@@ -390,6 +390,9 @@ export const contract = oc.router({
 				note: z.string().trim().max(200).optional(),
 				// Who the money was handed or Venmo'd to.
 				recipient: z.string().trim().max(100).optional(),
+				// Client-generated per payment, so a double-tap or a retry after a
+				// timeout records it once.
+				idempotencyKey: z.string().regex(/^[A-Za-z0-9_-]{8,64}$/),
 			}),
 		)
 		.output(SnackLedgerMutationResponseSchema),

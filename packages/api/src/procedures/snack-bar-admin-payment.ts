@@ -22,7 +22,8 @@ export const snackBarAdminPayment = server.snackBarAdminPayment.handler(
 			throw new ORPCError("NOT_FOUND")
 		}
 
-		const [{ id }] = await context.db
+		// onConflictDoNothing: a repeated key returns the payment it recorded.
+		const [inserted] = await context.db
 			.insert(snackLedgerEntry)
 			.values({
 				userId: account.id,
@@ -31,9 +32,32 @@ export const snackBarAdminPayment = server.snackBarAdminPayment.handler(
 				source: "admin",
 				note: input.note || null,
 				paymentRecipient: input.recipient || null,
+				idempotencyKey: input.idempotencyKey,
 				recordedBy: admin.id,
 			})
+			.onConflictDoNothing({ target: snackLedgerEntry.idempotencyKey })
 			.returning({ id: snackLedgerEntry.id })
+
+		let id = inserted?.id
+		if (!id) {
+			const existing = await context.db
+				.select({
+					id: snackLedgerEntry.id,
+					userId: snackLedgerEntry.userId,
+					kind: snackLedgerEntry.kind,
+				})
+				.from(snackLedgerEntry)
+				.where(eq(snackLedgerEntry.idempotencyKey, input.idempotencyKey))
+				.get()
+			if (
+				!existing ||
+				existing.userId !== account.id ||
+				existing.kind !== "payment"
+			) {
+				throw new ORPCError("CONFLICT")
+			}
+			id = existing.id
+		}
 
 		const row = await selectEntries(context.db)
 			.where(eq(snackLedgerEntry.id, id))
